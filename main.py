@@ -30,11 +30,17 @@ def main() -> int:
         raise SystemExit("excuse must be a single line")
 
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
 
-    with open(path, "w", encoding="utf-8", newline="") as f:
+    # Write atomically: a temp file in the same directory, then rename, so
+    # a reader never sees a half-written entry.txt and a crash mid-write
+    # cannot leave a truncated entry behind.
+    tmp_path = path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8", newline="") as f:
         f.write(EXCUSE + "\n")
-    os.chmod(path, 0o644)
+    os.chmod(tmp_path, 0o644)
+    os.replace(tmp_path, path)
 
     with open(path, "r", encoding="utf-8", newline="") as f:
         back = f.read()
